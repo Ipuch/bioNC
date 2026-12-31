@@ -184,7 +184,8 @@ is commented out in
 
 and [`from_experimental_Q`](../bionc/bionc_numpy/natural_segment.py#L267) returns only
 `cls(alpha, beta, gamma, length)`. **A model built from a C3D therefore has `mass = None` and no
-mass matrix, so dynamics are unavailable on it.** To get inertial parameters you must set them
+mass matrix, so dynamics are unavailable on it.** Accordingly, `model.mass` is `None` until every
+segment has a mass, and `str(model)` reports `Total mass: not defined`. To get inertial parameters you must set them
 imperatively after the fact, with
 [`NaturalSegment.with_cartesian_inertial_parameters`](../bionc/bionc_numpy/natural_segment.py#L224)
 or `set_inertial_parameters(...)`. This is a second, independent reason the OpenSim route of §7 is

@@ -115,6 +115,8 @@ class GenericBiomechanicalModel(ABC):
         Returns the segment with the given index.
     normalized_coordinates(self) -> tuple[tuple[int, ...]]
         Returns the normalized coordinates.
+    mass
+        Returns the total mass of the model, i.e. the sum of the masses of its segments.
     mass_matrix(self)
         Returns the generalized mass matrix of the system.
     rigid_body_constraints(self, Q: NaturalCoordinates)
@@ -185,12 +187,13 @@ class GenericBiomechanicalModel(ABC):
         return f"BiomechanicalModel(nb_segments={self.nb_segments}, nb_joints={self.nb_joints}, nb_markers={self.nb_markers})"
 
     def __str__(self) -> str:
-        total_mass = sum(float(seg.mass) for seg in self.segments_no_ground.values() if seg.mass is not None)
+        mass = self.mass
+        mass_str = f"{float(mass):.4f} kg" if mass is not None else "not defined"
         out = "BiomechanicalModel\n"
         out += f"  Segments: {self.nb_segments} ({', '.join(self.segment_names)})\n"
         out += f"  Joints: {self.nb_joints}\n"
         out += f"  Markers: {self.nb_markers}\n"
-        out += f"  Total mass: {total_mass:.4f} kg\n"
+        out += f"  Total mass: {mass_str}\n"
         out += f"  DOFs: {self.nb_Q} natural coordinates\n"
         return out
 
@@ -451,6 +454,25 @@ class GenericBiomechanicalModel(ABC):
     @property
     def normalized_coordinates(self) -> tuple[tuple[int, ...]]:
         return self.segments.normalized_coordinates
+
+    @property
+    def mass(self) -> float | MX | None:
+        """
+        This function returns the total mass of the model, i.e. the sum of the masses of its segments.
+        The ground segment, when present, is not a moving body of the model and is therefore excluded.
+        Just like the mass matrix, the total mass is only defined when every segment carries inertia:
+        if at least one segment mass is undefined (None), None is returned instead of a partial sum.
+
+        Returns
+        -------
+        float | MX | None
+            The total mass of the model in kg, or None if at least one segment mass is not defined.
+            It is an MX expression when the segment masses are MX expressions (casadi models).
+        """
+        masses = [segment.mass for segment in self.segments_no_ground.values()]
+        if any(mass is None for mass in masses):
+            return None
+        return sum(masses, 0.0)
 
     @property
     def mass_matrix(self):
